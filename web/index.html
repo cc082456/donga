@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f4ef">
+    <meta name="description" content="Preview file categories safely. Your files stay on your device.">
+    <title>Donga — sort files with confidence</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Donga home"><span class="brand-mark">D</span> donga</a>
+        <span class="privacy-note"><span class="status-dot"></span> Your files stay on your device</span>
+      </header>
+
+      <section class="hero" aria-labelledby="page-title">
+        <p class="eyebrow">A calmer Downloads folder starts here</p>
+        <h1 id="page-title">Know what you have.<br><span>Choose what happens next.</span></h1>
+        <p class="intro">Preview simple file categories before you organize anything. Donga reads file names in your browser and never uploads, moves, or deletes your files.</p>
+
+        <label class="picker" for="file-picker">
+          <span class="picker-icon" aria-hidden="true">＋</span>
+          <span class="picker-copy"><strong>Choose files to preview</strong><small>Nothing is changed. Select files from your device.</small></span>
+          <span class="picker-action">Browse files</span>
+          <input id="file-picker" type="file" multiple>
+        </label>
+      </section>
+
+      <section class="results" aria-labelledby="results-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Private preview</p>
+            <h2 id="results-title">Your file overview</h2>
+          </div>
+          <button id="clear-button" class="clear-button" type="button" disabled>Clear preview</button>
+        </div>
+        <p id="empty-state" class="empty-state">Choose a few files to see their suggested categories.</p>
+        <div id="summary" class="summary" aria-live="polite" hidden></div>
+        <ul id="file-list" class="file-list" aria-live="polite"></ul>
+      </section>
+
+      <footer>
+        <span>Preview only · No file uploads · No automatic actions</span>
+        <span class="footer-version">Donga</span>
+      </footer>
+    </main>
+  </body>
+</html>

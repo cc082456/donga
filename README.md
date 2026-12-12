@@ -19,10 +19,10 @@ The `scan` command is non-recursive and does not follow symlinks. `classify` acc
 
 ```powershell
 docker build -t donga:local .
-docker run --rm donga:local classify photo.jpg
+docker run --rm donga:local src/cli.js classify photo.jpg
 ```
 
-The CI workflow builds the image and verifies that the local container returns `image` for `photo.jpg`. Versioned images are published to `ghcr.io/cc082456/donga`.
+The image starts a read-only web preview on port 8080 by default; `GET /healthz` is its health endpoint. Pass `src/cli.js` as the first argument to use the packaged CLI. CI builds the image, verifies classification in a local container, and probes the web health endpoint. Versioned images are published to `ghcr.io/cc082456/donga`.
 
 ## Release
 
@@ -41,3 +41,22 @@ Pushing a `v*` tag publishes the matching version to GitHub Packages and the mat
 - Auto-merge is enabled only for Dependabot patch/minor updates. Configure branch protection so required CI checks must pass; major updates are never auto-merged.
 - `npm audit` runs weekly and on dependency/source changes. It creates or updates one security issue when findings or scan errors exist, and uploads JSON/Markdown reports as a workflow artifact.
 - Snyk runs in scheduled/trusted workflows when the repository secret `SNYK_TOKEN` is configured. Without it, the report marks Snyk as skipped while `npm audit` still runs.
+
+## Frontend and Cloud Run deployment
+
+The static browser UI lives in `web/`. It classifies selected filenames locally in the browser; it never uploads file contents. `.github/workflows/vercel.yml` deploys `main` to Vercel Production and creates a Vercel Preview for same-repository pull requests. Configure the Vercel project's root directory as `web` and add the repository secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID`. Fork pull requests intentionally do not receive deployment secrets or preview deployments.
+
+`.github/workflows/cloud-run.yml` builds the Docker image, pushes it to Google Artifact Registry, deploys to Cloud Run using GitHub OIDC, and checks `/healthz`. `.github/workflows/cloud-run-monitor.yml` checks the live service every 15 minutes and opens or closes one monitoring issue based on health.
+
+Configure these repository variables:
+
+- `GCP_PROJECT_ID`
+- `GCP_REGION` (for example `us-central1`)
+- `GCP_ARTIFACT_REPOSITORY` (for example `donga`)
+
+Configure these repository secrets:
+
+- `GCP_WORKLOAD_IDENTITY_PROVIDER` (full Google Workload Identity Provider resource name)
+- `GCP_SERVICE_ACCOUNT` (deploy service-account email)
+
+In Google Cloud, create the Artifact Registry Docker repository and a Workload Identity Federation provider restricted to this GitHub repository. Grant the federated principal `roles/iam.workloadIdentityUser` on the deploy service account. Grant that service account `roles/artifactregistry.writer`, `roles/run.admin`, and `roles/iam.serviceAccountUser` as required to deploy. No service-account key is stored in GitHub. Cloud Run request logs and built-in service metrics are available in Google Cloud; the scheduled health workflow adds an external synthetic check.

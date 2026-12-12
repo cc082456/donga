@@ -5,19 +5,23 @@ on:
     branches: [main]
     paths:
       - "src/**"
+      - "web/**"
       - "test/**"
       - "package.json"
       - "package-lock.json"
       - "Dockerfile"
+      - "web/vercel.json"
       - ".dockerignore"
       - ".github/workflows/node-ci.yml"
   pull_request:
     paths:
       - "src/**"
+      - "web/**"
       - "test/**"
       - "package.json"
       - "package-lock.json"
       - "Dockerfile"
+      - "web/vercel.json"
       - ".dockerignore"
       - ".github/workflows/node-ci.yml"
 
@@ -39,5 +43,15 @@ jobs:
       - name: Build and run the Docker image locally
         run: |
           docker build --tag donga:ci .
-          result="$(docker run --rm donga:ci classify photo.jpg)"
+          result="$(docker run --rm donga:ci src/cli.js classify photo.jpg)"
           test "$result" = "image"
+          docker run --detach --rm --name donga-web --publish 8080:8080 donga:ci
+          trap 'docker stop donga-web >/dev/null' EXIT
+          for attempt in $(seq 1 10); do
+            if curl --fail --silent http://127.0.0.1:8080/healthz | grep -q '"status":"ok"'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Container health check did not pass" >&2
+          exit 1

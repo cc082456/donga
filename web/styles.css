@@ -1,0 +1,296 @@
+:root {
+  color-scheme: light;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #242d27;
+  background: #f5f4ef;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+.shell {
+  width: min(100% - 40px, 920px);
+  margin: 0 auto;
+}
+
+.topbar {
+  height: 82px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #deded5;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  place-items: center;
+  border-radius: 10px;
+  background: #314d3d;
+  color: white;
+  font-size: 16px;
+}
+
+.privacy-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #526056;
+  font-size: 12px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #5d9870;
+}
+
+.hero {
+  padding: 82px 0 74px;
+}
+
+.eyebrow {
+  margin: 0 0 14px;
+  color: #65816e;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(38px, 7vw, 66px);
+  font-weight: 650;
+  letter-spacing: -0.065em;
+  line-height: 1.04;
+}
+
+h1 span {
+  color: #718078;
+}
+
+.intro {
+  max-width: 540px;
+  margin: 22px 0 32px;
+  color: #68736c;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.picker {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 17px 18px;
+  border: 1px solid #d5d9d1;
+  border-radius: 13px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.picker:hover,
+.picker:focus-within {
+  border-color: #83a08b;
+  box-shadow: 0 5px 20px #334a3810;
+}
+
+.picker-icon {
+  display: grid;
+  width: 39px;
+  height: 39px;
+  place-items: center;
+  border-radius: 11px;
+  background: #eaf0e9;
+  color: #3a6046;
+  font-size: 24px;
+}
+
+.picker-copy {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+}
+
+.picker-copy strong {
+  font-size: 13px;
+}
+
+.picker-copy small {
+  color: #7a847d;
+  font-size: 11px;
+}
+
+.picker-action {
+  padding: 9px 13px;
+  border-radius: 8px;
+  background: #314d3d;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+#file-picker {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.results {
+  min-height: 220px;
+  padding: 27px 28px;
+  border: 1px solid #e0e0d9;
+  border-radius: 14px;
+  background: #fbfbf8;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.section-heading .eyebrow {
+  margin-bottom: 6px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: -0.04em;
+}
+
+.clear-button {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #647269;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.clear-button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.empty-state {
+  margin: 29px 0 8px;
+  color: #889189;
+  font-size: 13px;
+}
+
+.summary {
+  margin: 19px 0 8px;
+  color: #647269;
+  font-size: 11px;
+}
+
+.file-list {
+  display: grid;
+  gap: 7px;
+  margin: 11px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 9px 11px;
+  border: 1px solid #eeeee8;
+  border-radius: 8px;
+  background: white;
+  font-size: 12px;
+}
+
+.file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.category {
+  flex: 0 0 auto;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: #eaf0e9;
+  color: #42634b;
+  font-size: 10px;
+}
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 23px 2px 32px;
+  color: #879087;
+  font-size: 10px;
+}
+
+.footer-version {
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .shell {
+    width: min(100% - 28px, 920px);
+  }
+
+  .hero {
+    padding: 58px 0 52px;
+  }
+
+  .picker {
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .picker-copy small {
+    max-width: 155px;
+    line-height: 1.4;
+  }
+
+  .picker-action {
+    padding: 9px;
+    font-size: 10px;
+  }
+
+  .results {
+    padding: 21px 17px;
+  }
+
+  footer {
+    gap: 12px;
+    font-size: 9px;
+  }
+}
