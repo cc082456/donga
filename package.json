@@ -1,0 +1,30 @@
+{
+  "name": "@cc082456/donga",
+  "version": "1.0.1",
+  "description": "A safe, read-only file classification and scan CLI.",
+  "type": "module",
+  "bin": {
+    "donga": "./src/cli.js"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/cli.js",
+    "prepublishOnly": "npm test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cc082456/donga.git"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  }
+}

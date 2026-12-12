@@ -208,6 +208,12 @@ tempCodeRunnerFile.py
 # Ruff stuff:
 .ruff_cache/
 
+# Node.js
+node_modules/
+npm-debug.log*
+coverage/
+.nyc_output/
+
 # PyPI configuration file
 .pypirc
 
