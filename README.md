@@ -13,7 +13,7 @@ node .\src\cli.js classify photo.jpg
 node .\src\cli.js scan .\
 ```
 
-`npm test` reports source coverage and fails unless line, branch, and function coverage each reach 80%. The Node CI workflow runs the same command on pushes and pull requests.
+`npm test` reports application and experiment-analysis source coverage and fails unless line, branch, and function coverage each reach 80%. The Node CI workflow runs the same command on pushes and pull requests.
 
 The `scan` command is non-recursive and does not follow symlinks. `classify` accepts a filename and does not require that the file exists.
 
@@ -65,7 +65,13 @@ DONGA_FLAG_CATEGORY_BADGES=false
 DONGA_FLAG_CATEGORY_BADGES_TARGETS=8f71b4a0-3a8b-4e8c-a0d3-123456789abc:true
 ```
 
-The browser stores a generated user ID in local storage. The server assigns each ID consistently to the `control` or `compact` `summary_layout` variant using a stable hash; optionally set `DONGA_EXPERIMENT_SUMMARY_LAYOUT_SALT` to change assignments. Exposure, file-selection, and preview-clear events are written as structured JSON to server stdout, without sending file names or contents. These runtime APIs are available on the Node/Cloud Run deployment; the Vercel deployment serves static assets only.
+The browser stores a generated user ID in local storage. Configure both `DONGA_EXPERIMENT_SUMMARY_LAYOUT_START_AT` and `DONGA_EXPERIMENT_SUMMARY_LAYOUT_END_AT` as UTC ISO timestamps exactly 14 days apart to run the experiment; otherwise users stay in `control`. During the window, the server assigns each ID consistently to `control` or `compact` using a stable hash; optionally set `DONGA_EXPERIMENT_SUMMARY_LAYOUT_SALT` to change assignments. Exposure, file-selection, and preview-clear events are written as structured JSON to server stdout, without sending file names or contents. Facilitators can also record `session_started`, `session_validated`, `session_invalidated`, `task_completed`, `safety_pass`, and `unsafe_approval` events for the pre-registered user study. These facilitator events require a separately managed `DONGA_RESEARCH_TOKEN` and an `Authorization: Bearer ...` header; never expose or commit that token to the browser. Export the 14-day JSONL event window and analyze it with:
+
+```powershell
+node .\scripts\analyze-experiment.js .\events.jsonl "START_ISO" "END_ISO"
+```
+
+The analyzer reports M1/M2 by variant and excludes synthetic IDs beginning with `synthetic:`. LLM persona feedback is simulation only, not participant evidence. These runtime APIs are available on the Node/Cloud Run deployment; the Vercel deployment serves static assets only.
 
 Configure these repository variables:
 

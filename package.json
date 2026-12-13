@@ -13,7 +13,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --experimental-test-coverage --test-coverage-include=src/*.js --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 --test",
+    "test": "node --experimental-test-coverage --test-coverage-include=src/*.js --test-coverage-include=scripts/*.js --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 --test",
     "start": "node src/cli.js",
     "prepublishOnly": "npm test"
   },

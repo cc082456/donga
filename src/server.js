@@ -1,5 +1,6 @@
 import { createServer as createHttpServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import packageJson from "../package.json" with { type: "json" };
@@ -11,6 +12,30 @@ const staticFiles = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
   ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
+]);
+const experimentEvents = new Set([
+  "exposure",
+  "files_selected",
+  "files_cleared",
+  "session_started",
+  "session_validated",
+  "session_invalidated",
+  "task_completed",
+  "safety_pass",
+  "unsafe_approval",
+]);
+const invalidationReasons = new Set([
+  "facilitator_interruption",
+  "prototype_failure",
+  "other",
+]);
+const facilitatorEvents = new Set([
+  "session_started",
+  "session_validated",
+  "session_invalidated",
+  "task_completed",
+  "safety_pass",
+  "unsafe_approval",
 ]);
 
 function send(response, status, contentType, body) {
@@ -54,6 +79,7 @@ export function createServer({
   logError = console.error,
 } = {}) {
   const featureFlags = createFeatureFlagService(env);
+  const researchToken = env.DONGA_RESEARCH_TOKEN;
   return createHttpServer(async (request, response) => {
     if (request.method !== "GET") {
       if (request.method === "POST" && request.url === "/api/experiment-events") {
@@ -81,21 +107,44 @@ export function createServer({
           !body ||
           typeof body !== "object" ||
           Array.isArray(body) ||
-          !["exposure", "files_selected", "files_cleared"].includes(body.event)
+          !experimentEvents.has(body.event) ||
+          (body.event === "session_invalidated" && !invalidationReasons.has(body.reason))
         ) {
-          sendJson(response, 400, { error: "Unsupported experiment event" });
+          sendJson(response, 400, { error: "Unsupported experiment event or invalidation reason" });
           return;
+        }
+        if (facilitatorEvents.has(body.event)) {
+          const authorization = request.headers.authorization;
+          const providedToken = typeof authorization === "string" &&
+            authorization.startsWith("Bearer ")
+            ? Buffer.from(authorization.slice("Bearer ".length))
+            : Buffer.alloc(0);
+          const expectedToken = typeof researchToken === "string"
+            ? Buffer.from(researchToken)
+            : Buffer.alloc(0);
+          if (
+            expectedToken.length === 0 ||
+            providedToken.length !== expectedToken.length ||
+            !timingSafeEqual(providedToken, expectedToken)
+          ) {
+            sendJson(response, 403, { error: "Facilitator authorization is required" });
+            return;
+          }
         }
 
         const configuration = featureFlags.getConfiguration(userId);
-        logEvent(JSON.stringify({
+        const eventRecord = {
           type: "experiment_event",
           userId,
           experiment: "summary_layout",
           variant: configuration.experiments.summary_layout,
           event: body.event,
           timestamp: new Date().toISOString(),
-        }));
+        };
+        if (body.event === "session_invalidated") {
+          eventRecord.reason = body.reason;
+        }
+        logEvent(JSON.stringify(eventRecord));
         sendJson(response, 202, { status: "accepted" });
         return;
       }

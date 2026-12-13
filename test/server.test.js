@@ -50,6 +50,7 @@ test("serves targeted flags and records events with the server-assigned variant"
       DONGA_FLAG_CATEGORY_BADGES: "false",
       DONGA_FLAG_CLEAR_FILES: "true",
       DONGA_EXPERIMENT_SUMMARY_LAYOUT_SALT: "integration-test",
+      DONGA_RESEARCH_TOKEN: "test-research-secret",
     },
     logEvent: (entry) => events.push(JSON.parse(entry)),
   });
@@ -83,6 +84,32 @@ test("serves targeted flags and records events with the server-assigned variant"
   assert.equal(events[0].event, "exposure");
   assert.equal(typeof events[0].timestamp, "string");
 
+  const invalidatedSession = await fetch(`${baseUrl}/api/experiment-events`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-User-Id": "target-user",
+      Authorization: "Bearer test-research-secret",
+    },
+    body: JSON.stringify({
+      event: "session_invalidated",
+      reason: "prototype_failure",
+    }),
+  });
+  assert.equal(invalidatedSession.status, 202);
+  assert.equal(events[1].reason, "prototype_failure");
+
+  const invalidationWithoutReason = await fetch(`${baseUrl}/api/experiment-events`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-User-Id": "target-user",
+    },
+    body: JSON.stringify({ event: "session_invalidated", reason: "private details" }),
+  });
+  assert.equal(invalidationWithoutReason.status, 400);
+  assert.equal(events.length, 2);
+
   const invalidEvent = await fetch(`${baseUrl}/api/experiment-events`, {
     method: "POST",
     headers: {
@@ -92,7 +119,7 @@ test("serves targeted flags and records events with the server-assigned variant"
     body: JSON.stringify({ event: "file_name_uploaded" }),
   });
   assert.equal(invalidEvent.status, 400);
-  assert.equal(events.length, 1);
+  assert.equal(events.length, 2);
 });
 
 test("validates config and experiment event requests", async (t) => {
@@ -112,6 +139,19 @@ test("validates config and experiment event requests", async (t) => {
     body: JSON.stringify({ event: "exposure" }),
   });
   assert.equal(missingEventUser.status, 400);
+
+  const unauthenticatedFacilitatorEvent = await fetch(
+    `${baseUrl}/api/experiment-events`,
+    {
+      method: "POST",
+      headers: {
+        "X-User-Id": "valid-user",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ event: "session_started" }),
+    },
+  );
+  assert.equal(unauthenticatedFacilitatorEvent.status, 403);
 
   const wrongContentType = await fetch(`${baseUrl}/api/experiment-events`, {
     method: "POST",

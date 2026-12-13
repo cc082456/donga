@@ -1,0 +1,112 @@
+[
+  {
+    "id": "synthetic:busy-parent-01",
+    "persona": "바쁜 보호자",
+    "pattern": "업무 파일과 가족 사진을 짧은 시간에 훑고, 결정 피로를 줄이려 한다.",
+    "scenario": "사진 8개와 학교 안내 PDF 3개를 선택해 파일 분류를 빠르게 확인한다.",
+    "events": ["files_selected"],
+    "feedback": {
+      "control": "범주별 개수가 한눈에 보여 좋지만 요약이 조금 더 간결해도 된다.",
+      "compact": "화면이 단정하다. 다만 짧은 사용 시간에 범주 정보를 놓치지 않게 글자를 유지해 달라."
+    }
+  },
+  {
+    "id": "synthetic:deadline-student-02",
+    "persona": "마감이 임박한 대학생",
+    "pattern": "과제 자료를 확장자로 판단하며, 빠른 탐색과 명확한 문서 분류를 선호한다.",
+    "scenario": "강의별 문서와 압축 파일이 섞인 다운로드 목록에서 PDF·문서 개수를 확인한다.",
+    "events": ["files_selected", "files_cleared"],
+    "feedback": {
+      "control": "범주 요약으로 PDF가 섞인 목록 규모를 빠르게 이해했다.",
+      "compact": "요약 공간이 줄어 화면이 가벼워 보인다. 파일 배지가 없어지면 항목 구별은 어려워질 수 있다."
+    }
+  },
+  {
+    "id": "synthetic:visual-designer-03",
+    "persona": "프리랜서 시각 디자이너",
+    "pattern": "이미지 형식이 많은 목록을 비교하며, 이미지 개수와 각 파일 배지를 함께 확인한다.",
+    "scenario": "PNG, SVG, JPG 시안과 계약서 PDF를 골라 이미지 결과가 문서와 구분되는지 확인한다.",
+    "events": ["files_selected"],
+    "feedback": {
+      "control": "이미지 개수 요약과 파일별 배지가 교차 확인에 유용하다.",
+      "compact": "간결하지만 이미지 개수의 시각적 강조가 약하다. compact만으로는 작업 효율이 크게 달라지지 않는다."
+    }
+  },
+  {
+    "id": "synthetic:junior-developer-04",
+    "persona": "초기 경력 소프트웨어 개발자",
+    "pattern": "코드 파일을 묶어 확인하고, 반복적인 상태 메시지보다 밀도 높은 목록을 선호한다.",
+    "scenario": "소스 파일, README, 스크린샷이 포함된 버그 재현 묶음의 분류를 확인한다.",
+    "events": ["files_selected", "files_cleared"],
+    "feedback": {
+      "control": "요약은 유용하지만 파일 수가 많을 때 상단 공간을 줄이고 싶다.",
+      "compact": "여백이 적어 한 화면에 더 많은 항목을 볼 수 있다. 파일 배지 정보는 계속 필요하다."
+    }
+  },
+  {
+    "id": "synthetic:low-vision-05",
+    "persona": "저시력 사용자",
+    "pattern": "브라우저 확대를 사용하고 작은 글자나 낮은 대비를 중요한 접근성 위험으로 본다.",
+    "scenario": "확대 화면에서 요약과 개별 범주 배지를 읽고 미리보기 초기화 버튼을 찾는다.",
+    "events": ["files_selected"],
+    "feedback": {
+      "control": "기본 크기에서도 요약 글자가 작다. 확대 시 요약과 배지의 대비가 유지돼야 한다.",
+      "compact": "작아진 요약 글씨는 읽기 어렵다. 접근성 확인 전에는 compact를 기본값으로 권하기 어렵다."
+    }
+  },
+  {
+    "id": "synthetic:keyboard-user-06",
+    "persona": "키보드·스크린 리더 사용자",
+    "pattern": "키보드 초점 순서와 동적 결과의 명확한 이름을 확인하고 마우스 의존을 피한다.",
+    "scenario": "키보드로 파일을 선택하고 결과를 읽은 다음 초기화 버튼까지 이동한다.",
+    "events": ["files_selected", "files_cleared"],
+    "feedback": {
+      "control": "결과 요약의 공지와 버튼 초점 순서가 예측 가능해야 한다.",
+      "compact": "레이아웃 차이보다 결과 변경 공지와 버튼의 키보드 접근성이 더 중요하다."
+    }
+  },
+  {
+    "id": "synthetic:privacy-cautious-07",
+    "persona": "개인정보 보호에 민감한 원격 근무자",
+    "pattern": "파일 내용 업로드 여부를 먼저 확인하며 분석 목적의 파일명 전송도 꺼린다.",
+    "scenario": "고객 문서와 개인 파일이 섞인 목록을 선택하기 전에 개인정보 안내를 검토한다.",
+    "events": ["files_selected"],
+    "feedback": {
+      "control": "파일명이 전송되지 않는다는 점과 로컬 처리 범위를 명확히 표시해 달라.",
+      "compact": "화면이 줄어도 개인정보 안내는 접거나 숨기지 말아야 신뢰할 수 있다."
+    }
+  },
+  {
+    "id": "synthetic:small-screen-08",
+    "persona": "작은 화면을 주로 쓰는 이동 사용자",
+    "pattern": "좁은 화면에서 빠르게 스캔하며, 긴 파일명과 요약이 공간을 차지하는 상황을 자주 겪는다.",
+    "scenario": "스마트폰 폭의 화면에서 긴 이름의 사진과 문서 몇 개를 골라 요약을 확인한다.",
+    "events": ["files_selected", "files_cleared"],
+    "feedback": {
+      "control": "작은 화면에서는 요약과 결과 목록 사이 간격이 넓게 느껴진다.",
+      "compact": "간격 축소는 편하지만 작은 텍스트까지 줄이면 읽기 어려워진다."
+    }
+  },
+  {
+    "id": "synthetic:first-time-user-09",
+    "persona": "파일 정리에 익숙하지 않은 첫 사용자",
+    "pattern": "분류 용어를 낯설어하고, 어떤 동작이 실제 파일을 변경하는지 반복 확인한다.",
+    "scenario": "처음 방문해 파일을 선택하고, 미리보기 후 원본이 그대로인지 확인한다.",
+    "events": ["files_selected"],
+    "feedback": {
+      "control": "요약과 파일별 범주가 결과를 이해하는 데 도움 된다. 원본은 변경되지 않는다는 안내가 눈에 띄어야 한다.",
+      "compact": "간결함은 좋지만 초보자에게 필요한 설명까지 줄어들지 않게 해야 한다."
+    }
+  },
+  {
+    "id": "synthetic:mixed-language-10",
+    "persona": "다국어 파일을 다루는 프로젝트 코디네이터",
+    "pattern": "영어·한국어 파일명과 익숙하지 않은 확장자가 섞인 목록을 동료와 공유한다.",
+    "scenario": "영문 이미지, 한글 문서, 알 수 없는 형식이 섞인 프로젝트 자료의 분류를 검토한다.",
+    "events": ["files_selected", "files_cleared"],
+    "feedback": {
+      "control": "범주 이름의 의미와 지원되지 않는 형식의 처리를 더 분명히 설명해 달라.",
+      "compact": "짧은 요약보다 알 수 없는 형식도 목록에서 누락되지 않는 것이 중요하다."
+    }
+  }
+]

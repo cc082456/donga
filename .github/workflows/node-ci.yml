@@ -5,8 +5,10 @@ on:
     branches: [main]
     paths:
       - "src/**"
+      - "scripts/**"
       - "web/**"
       - "test/**"
+      - "docs/research/**"
       - "package.json"
       - "package-lock.json"
       - "Dockerfile"
@@ -16,8 +18,10 @@ on:
   pull_request:
     paths:
       - "src/**"
+      - "scripts/**"
       - "web/**"
       - "test/**"
+      - "docs/research/**"
       - "package.json"
       - "package-lock.json"
       - "Dockerfile"

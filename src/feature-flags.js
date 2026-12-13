@@ -8,6 +8,7 @@ const flagDefaults = Object.freeze({
 const experimentName = "summary_layout";
 const experimentVariants = ["control", "compact"];
 const defaultSalt = "donga-summary-layout-v1";
+const experimentDuration = 14 * 24 * 60 * 60 * 1000;
 
 function parseBoolean(value, variableName) {
   if (value === undefined) {
@@ -50,7 +51,33 @@ export function isValidUserId(userId) {
   return typeof userId === "string" && /^[A-Za-z0-9._:-]{1,128}$/.test(userId);
 }
 
-export function createFeatureFlagService(env = process.env) {
+function parseExperimentWindow(env) {
+  const startValue = env.DONGA_EXPERIMENT_SUMMARY_LAYOUT_START_AT;
+  const endValue = env.DONGA_EXPERIMENT_SUMMARY_LAYOUT_END_AT;
+  if (startValue === undefined && endValue === undefined) {
+    return null;
+  }
+  if (
+    typeof startValue !== "string" ||
+    typeof endValue !== "string" ||
+    !startValue.endsWith("Z") ||
+    !endValue.endsWith("Z")
+  ) {
+    throw new TypeError("Experiment start and end must both be UTC ISO timestamps");
+  }
+
+  const start = Date.parse(startValue);
+  const end = Date.parse(endValue);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) {
+    throw new TypeError("Experiment start and end must be valid UTC ISO timestamps");
+  }
+  if (end - start !== experimentDuration) {
+    throw new RangeError("The summary layout experiment window must be exactly 14 days");
+  }
+  return { start, end };
+}
+
+export function createFeatureFlagService(env = process.env, { now = Date.now } = {}) {
   const flags = Object.keys(flagDefaults).map((name) => {
     const envName = `DONGA_FLAG_${name.toUpperCase()}`;
     return {
@@ -60,6 +87,7 @@ export function createFeatureFlagService(env = process.env) {
     };
   });
   const salt = env.DONGA_EXPERIMENT_SUMMARY_LAYOUT_SALT ?? defaultSalt;
+  const experimentWindow = parseExperimentWindow(env);
 
   function getConfiguration(userId) {
     const resolvedFlags = Object.fromEntries(
@@ -71,7 +99,13 @@ export function createFeatureFlagService(env = process.env) {
     const digest = createHash("sha256")
       .update(`${salt}:${experimentName}:${userId}`)
       .digest();
-    const variant = experimentVariants[digest.readUInt32BE(0) % experimentVariants.length];
+    const currentTime = now();
+    const active = experimentWindow !== null &&
+      currentTime >= experimentWindow.start &&
+      currentTime < experimentWindow.end;
+    const variant = active
+      ? experimentVariants[digest.readUInt32BE(0) % experimentVariants.length]
+      : "control";
 
     return {
       flags: resolvedFlags,

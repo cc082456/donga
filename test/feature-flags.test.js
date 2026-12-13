@@ -28,7 +28,13 @@ test("resolves environment defaults and per-user feature flag overrides", () => 
 });
 
 test("assigns users consistently to one of the two experiment variants", () => {
-  const service = createFeatureFlagService({ DONGA_EXPERIMENT_SUMMARY_LAYOUT_SALT: "test-salt" });
+  const start = Date.now() - 60 * 60 * 1000;
+  const service = createFeatureFlagService({
+    DONGA_EXPERIMENT_SUMMARY_LAYOUT_SALT: "test-salt",
+    DONGA_EXPERIMENT_SUMMARY_LAYOUT_START_AT: new Date(start).toISOString(),
+    DONGA_EXPERIMENT_SUMMARY_LAYOUT_END_AT:
+      new Date(start + 14 * 24 * 60 * 60 * 1000).toISOString(),
+  });
   const firstAssignment = service.getConfiguration("stable-user").experiments.summary_layout;
   assert.equal(
     service.getConfiguration("stable-user").experiments.summary_layout,
@@ -42,6 +48,28 @@ test("assigns users consistently to one of the two experiment variants", () => {
     ),
   );
   assert.deepEqual(assignedVariants, new Set(["control", "compact"]));
+});
+
+test("keeps the experiment on control outside its configured 14-day window", () => {
+  const start = Date.parse("2026-01-01T00:00:00.000Z");
+  const end = start + 14 * 24 * 60 * 60 * 1000;
+  const env = {
+    DONGA_EXPERIMENT_SUMMARY_LAYOUT_START_AT: new Date(start).toISOString(),
+    DONGA_EXPERIMENT_SUMMARY_LAYOUT_END_AT: new Date(end).toISOString(),
+  };
+  const before = createFeatureFlagService(env, { now: () => start - 1 });
+  const during = createFeatureFlagService(env, { now: () => start });
+  const after = createFeatureFlagService(env, { now: () => end });
+
+  assert.equal(before.getConfiguration("user-1").experiments.summary_layout, "control");
+  assert.ok(["control", "compact"].includes(
+    during.getConfiguration("user-1").experiments.summary_layout,
+  ));
+  assert.equal(after.getConfiguration("user-1").experiments.summary_layout, "control");
+  assert.equal(
+    createFeatureFlagService().getConfiguration("user-1").experiments.summary_layout,
+    "control",
+  );
 });
 
 test("rejects malformed feature flag environment values", () => {
@@ -66,6 +94,19 @@ test("rejects malformed feature flag environment values", () => {
       DONGA_FLAG_CLEAR_FILES_TARGETS: "same-user:true,same-user:false",
     }),
     /contains duplicate user same-user/,
+  );
+  assert.throws(
+    () => createFeatureFlagService({
+      DONGA_EXPERIMENT_SUMMARY_LAYOUT_START_AT: "2026-01-01T00:00:00Z",
+    }),
+    /start and end must both be UTC ISO timestamps/,
+  );
+  assert.throws(
+    () => createFeatureFlagService({
+      DONGA_EXPERIMENT_SUMMARY_LAYOUT_START_AT: "2026-01-01T00:00:00Z",
+      DONGA_EXPERIMENT_SUMMARY_LAYOUT_END_AT: "2026-01-14T00:00:00Z",
+    }),
+    /exactly 14 days/,
   );
 });
 
