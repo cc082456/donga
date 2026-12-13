@@ -2,8 +2,10 @@ import { createServer as createHttpServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { version } from "../package.json" with { type: "json" };
+import packageJson from "../package.json" with { type: "json" };
+import { createFeatureFlagService, isValidUserId } from "./feature-flags.js";
 
+const { version } = packageJson;
 const webRoot = fileURLToPath(new URL("../web/", import.meta.url));
 const staticFiles = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
@@ -23,15 +25,94 @@ function send(response, status, contentType, body) {
   response.end(body);
 }
 
-export function createServer({ root = webRoot } = {}) {
+function sendJson(response, status, body) {
+  send(response, status, "application/json; charset=utf-8", JSON.stringify(body));
+}
+
+function userIdFromRequest(request) {
+  const userId = request.headers["x-user-id"];
+  return typeof userId === "string" && isValidUserId(userId) ? userId : null;
+}
+
+async function readJsonBody(request) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > 4096) {
+      throw new RangeError("Request body exceeds 4096 bytes");
+    }
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+
+export function createServer({ root = webRoot, env = process.env, logEvent = console.log } = {}) {
+  const featureFlags = createFeatureFlagService(env);
   return createHttpServer(async (request, response) => {
     if (request.method !== "GET") {
+      if (request.method === "POST" && request.url === "/api/experiment-events") {
+        const userId = userIdFromRequest(request);
+        if (!userId) {
+          sendJson(response, 400, { error: "A valid X-User-Id header is required" });
+          return;
+        }
+        if (!request.headers["content-type"]?.startsWith("application/json")) {
+          sendJson(response, 415, { error: "Content-Type must be application/json" });
+          return;
+        }
+
+        let body;
+        try {
+          body = await readJsonBody(request);
+        } catch (error) {
+          const tooLarge = error instanceof RangeError;
+          sendJson(response, tooLarge ? 413 : 400, {
+            error: tooLarge ? "Request body exceeds 4096 bytes" : "Invalid JSON body",
+          });
+          return;
+        }
+        if (
+          !body ||
+          typeof body !== "object" ||
+          Array.isArray(body) ||
+          !["exposure", "files_selected", "files_cleared"].includes(body.event)
+        ) {
+          sendJson(response, 400, { error: "Unsupported experiment event" });
+          return;
+        }
+
+        const configuration = featureFlags.getConfiguration(userId);
+        logEvent(JSON.stringify({
+          type: "experiment_event",
+          userId,
+          experiment: "summary_layout",
+          variant: configuration.experiments.summary_layout,
+          event: body.event,
+          timestamp: new Date().toISOString(),
+        }));
+        sendJson(response, 202, { status: "accepted" });
+        return;
+      }
       response.setHeader("Allow", "GET");
+      if (request.method === "POST") {
+        response.setHeader("Allow", "GET, POST");
+      }
       send(response, 405, "text/plain; charset=utf-8", "Method not allowed");
       return;
     }
 
     const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+    if (pathname === "/api/config") {
+      const userId = userIdFromRequest(request);
+      if (!userId) {
+        sendJson(response, 400, { error: "A valid X-User-Id header is required" });
+        return;
+      }
+      response.setHeader("Cache-Control", "no-store");
+      sendJson(response, 200, featureFlags.getConfiguration(userId));
+      return;
+    }
     if (pathname === "/healthz") {
       send(
         response,

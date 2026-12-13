@@ -49,6 +49,48 @@ const clearButton = document.querySelector("#clear-button");
 const emptyState = document.querySelector("#empty-state");
 const summary = document.querySelector("#summary");
 const fileList = document.querySelector("#file-list");
+const featureStatus = document.querySelector("#feature-status");
+const flags = {
+  category_breakdown: true,
+  category_badges: true,
+  clear_files: true,
+};
+let currentFiles = [];
+let userId;
+
+function showFeatureStatus(message) {
+  featureStatus.hidden = false;
+  featureStatus.textContent = message;
+}
+
+function getUserId() {
+  const storageKey = "donga-user-id";
+  let id = localStorage.getItem(storageKey);
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem(storageKey, id);
+  }
+  return id;
+}
+
+async function trackExperimentEvent(event) {
+  try {
+    const response = await fetch("/api/experiment-events", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-User-Id": userId,
+      },
+      body: JSON.stringify({ event }),
+    });
+    if (!response.ok) {
+      throw new Error(`Event endpoint returned ${response.status}`);
+    }
+  } catch (error) {
+    console.error("Unable to record experiment event:", error);
+    showFeatureStatus("Experiment tracking is unavailable; your file preview still works.");
+  }
+}
 
 function categoryFor(name) {
   const dot = name.lastIndexOf(".");
@@ -57,6 +99,7 @@ function categoryFor(name) {
 }
 
 function showFiles(files) {
+  currentFiles = files;
   fileList.replaceChildren();
   const counts = new Map();
 
@@ -70,6 +113,7 @@ function showFiles(files) {
     name.textContent = file.name;
     badge.className = "category";
     badge.textContent = category;
+    badge.hidden = !flags.category_badges;
     item.append(name, badge);
     fileList.append(item);
   }
@@ -79,15 +123,56 @@ function showFiles(files) {
   summary.hidden = total === 0;
   clearButton.disabled = total === 0;
   summary.textContent = total
-    ? `${total} ${total === 1 ? "file" : "files"} · ${[...counts]
-        .map(([category, count]) => `${category} ${count}`)
-        .join(" · ")}`
+    ? flags.category_breakdown
+      ? `${total} ${total === 1 ? "file" : "files"} · ${[...counts]
+          .map(([category, count]) => `${category} ${count}`)
+          .join(" · ")}`
+      : `${total} ${total === 1 ? "file" : "files"}`
     : "";
 }
 
-picker.addEventListener("change", () => showFiles(Array.from(picker.files ?? [])));
+picker.addEventListener("change", () => {
+  const files = Array.from(picker.files ?? []);
+  showFiles(files);
+  if (files.length > 0) {
+    void trackExperimentEvent("files_selected");
+  }
+});
 clearButton.addEventListener("click", () => {
   picker.value = "";
   showFiles([]);
   picker.focus();
+  void trackExperimentEvent("files_cleared");
 });
+
+async function initializeFeatureConfiguration() {
+  try {
+    userId = getUserId();
+    const response = await fetch("/api/config", {
+      headers: { "X-User-Id": userId },
+    });
+    if (!response.ok) {
+      throw new Error(`Configuration endpoint returned ${response.status}`);
+    }
+    const configuration = await response.json();
+    for (const name of Object.keys(flags)) {
+      if (typeof configuration.flags?.[name] !== "boolean") {
+        throw new Error(`Configuration is missing the ${name} flag`);
+      }
+      flags[name] = configuration.flags[name];
+    }
+    const variant = configuration.experiments?.summary_layout;
+    if (variant !== "control" && variant !== "compact") {
+      throw new Error("Configuration contains an unsupported summary layout");
+    }
+    summary.classList.toggle("summary--compact", variant === "compact");
+    clearButton.hidden = !flags.clear_files;
+    showFiles(currentFiles);
+    void trackExperimentEvent("exposure");
+  } catch (error) {
+    console.error("Unable to load feature configuration:", error);
+    showFeatureStatus("Feature settings are unavailable; using the standard preview.");
+  }
+}
+
+void initializeFeatureConfiguration();

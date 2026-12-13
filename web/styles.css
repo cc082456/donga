@@ -214,6 +214,17 @@ h2 {
   font-size: 11px;
 }
 
+.summary--compact {
+  margin: 12px 0 4px;
+  font-size: 10px;
+}
+
+.feature-status {
+  margin: 0 0 18px;
+  color: #8a5b20;
+  font-size: 11px;
+}
+
 .file-list {
   display: grid;
   gap: 7px;

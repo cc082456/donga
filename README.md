@@ -44,9 +44,26 @@ Pushing a `v*` tag publishes the matching version to GitHub Packages and the mat
 
 ## Frontend and Cloud Run deployment
 
-The static browser UI lives in `web/`. It classifies selected filenames locally in the browser; it never uploads file contents. `.github/workflows/vercel.yml` deploys `main` to Vercel Production and creates a Vercel Preview for same-repository pull requests. Configure the Vercel project's root directory as `web` and add the repository secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID`. Fork pull requests intentionally do not receive deployment secrets or preview deployments.
+The static browser UI lives in `web/`. It classifies selected filenames locally in the browser; it never uploads file contents. `.github/workflows/vercel.yml` deploys `main` to Vercel Production and creates a Vercel Preview for same-repository pull requests. Configure the Vercel project's root directory as `web` and add the repository secret `VERCEL_TOKEN` plus repository variables `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. Fork pull requests intentionally do not receive deployment secrets or preview deployments.
 
 `.github/workflows/cloud-run.yml` builds the Docker image, pushes it to Google Artifact Registry, deploys to Cloud Run using GitHub OIDC, and checks `/healthz`. `.github/workflows/cloud-run-monitor.yml` checks the live service every 15 minutes and opens or closes one monitoring issue based on health.
+
+### Feature flags and experiments
+
+The Node server exposes runtime flags and the `summary_layout` A/B experiment to the browser. All three flags default to enabled:
+
+- `DONGA_FLAG_CATEGORY_BREAKDOWN`
+- `DONGA_FLAG_CATEGORY_BADGES`
+- `DONGA_FLAG_CLEAR_FILES`
+
+Set a flag to `true` or `false` to change its default. A comma-separated `DONGA_FLAG_<NAME>_TARGETS` variable overrides that default for specific browser user IDs, using `user-id:true` or `user-id:false` entries. For example:
+
+```text
+DONGA_FLAG_CATEGORY_BADGES=false
+DONGA_FLAG_CATEGORY_BADGES_TARGETS=8f71b4a0-3a8b-4e8c-a0d3-123456789abc:true
+```
+
+The browser stores a generated user ID in local storage. The server assigns each ID consistently to the `control` or `compact` `summary_layout` variant using a stable hash; optionally set `DONGA_EXPERIMENT_SUMMARY_LAYOUT_SALT` to change assignments. Exposure, file-selection, and preview-clear events are written as structured JSON to server stdout, without sending file names or contents. These runtime APIs are available on the Node/Cloud Run deployment; the Vercel deployment serves static assets only.
 
 Configure these repository variables:
 

@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   monitor:
+    if: vars.GCP_PROJECT_ID != ''
     runs-on: ubuntu-latest
     env:
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
