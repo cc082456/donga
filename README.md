@@ -13,6 +13,8 @@ node .\src\cli.js classify photo.jpg
 node .\src\cli.js scan .\
 ```
 
+`npm test` reports source coverage and fails unless line, branch, and function coverage each reach 80%. The Node CI workflow runs the same command on pushes and pull requests.
+
 The `scan` command is non-recursive and does not follow symlinks. `classify` accepts a filename and does not require that the file exists.
 
 ## Container

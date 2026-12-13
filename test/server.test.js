@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
 import { createServer } from "../src/server.js";
 
-test("serves the health endpoint and static frontend", async (t) => {
-  const server = createServer();
+async function listen(server, t) {
   await new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolve);
@@ -13,7 +15,11 @@ test("serves the health endpoint and static frontend", async (t) => {
   }));
   const address = server.address();
   assert.ok(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}`;
+  return `http://127.0.0.1:${address.port}`;
+}
+
+test("serves the health endpoint and static frontend", async (t) => {
+  const baseUrl = await listen(createServer(), t);
 
   const health = await fetch(`${baseUrl}/healthz`);
   assert.equal(health.status, 200);
@@ -22,6 +28,14 @@ test("serves the health endpoint and static frontend", async (t) => {
   const page = await fetch(baseUrl);
   assert.equal(page.status, 200);
   assert.match(await page.text(), /Your files stay on your device/);
+
+  const script = await fetch(`${baseUrl}/app.js`);
+  assert.equal(script.status, 200);
+  assert.match(script.headers.get("content-type"), /javascript/);
+
+  const styles = await fetch(`${baseUrl}/styles.css`);
+  assert.equal(styles.status, 200);
+  assert.match(styles.headers.get("content-type"), /css/);
 
   const missing = await fetch(`${baseUrl}/unknown`);
   assert.equal(missing.status, 404);
@@ -39,16 +53,7 @@ test("serves targeted flags and records events with the server-assigned variant"
     },
     logEvent: (entry) => events.push(JSON.parse(entry)),
   });
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  t.after(() => new Promise((resolve, reject) => {
-    server.close((error) => (error ? reject(error) : resolve()));
-  }));
-  const address = server.address();
-  assert.ok(address && typeof address === "object");
-  const baseUrl = `http://127.0.0.1:${address.port}`;
+  const baseUrl = await listen(server, t);
 
   const configResponse = await fetch(`${baseUrl}/api/config`, {
     headers: { "X-User-Id": "target-user" },
@@ -88,4 +93,83 @@ test("serves targeted flags and records events with the server-assigned variant"
   });
   assert.equal(invalidEvent.status, 400);
   assert.equal(events.length, 1);
+});
+
+test("validates config and experiment event requests", async (t) => {
+  const server = createServer();
+  const baseUrl = await listen(server, t);
+  const missingUser = await fetch(`${baseUrl}/api/config`);
+  assert.equal(missingUser.status, 400);
+
+  const invalidUser = await fetch(`${baseUrl}/api/config`, {
+    headers: { "X-User-Id": "not a valid id" },
+  });
+  assert.equal(invalidUser.status, 400);
+
+  const missingEventUser = await fetch(`${baseUrl}/api/experiment-events`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ event: "exposure" }),
+  });
+  assert.equal(missingEventUser.status, 400);
+
+  const wrongContentType = await fetch(`${baseUrl}/api/experiment-events`, {
+    method: "POST",
+    headers: { "X-User-Id": "valid-user", "Content-Type": "text/plain" },
+    body: "{}",
+  });
+  assert.equal(wrongContentType.status, 415);
+
+  const malformedJson = await fetch(`${baseUrl}/api/experiment-events`, {
+    method: "POST",
+    headers: { "X-User-Id": "valid-user", "Content-Type": "application/json" },
+    body: "{",
+  });
+  assert.equal(malformedJson.status, 400);
+
+  const tooLarge = await fetch(`${baseUrl}/api/experiment-events`, {
+    method: "POST",
+    headers: { "X-User-Id": "valid-user", "Content-Type": "application/json" },
+    body: JSON.stringify({ event: "x".repeat(4096) }),
+  });
+  assert.equal(tooLarge.status, 413);
+
+  for (const body of ["null", "[]", "{}", '"exposure"']) {
+    const invalidBody = await fetch(`${baseUrl}/api/experiment-events`, {
+      method: "POST",
+      headers: { "X-User-Id": "valid-user", "Content-Type": "application/json" },
+      body,
+    });
+    assert.equal(invalidBody.status, 400);
+  }
+
+  const unsupportedMethod = await fetch(`${baseUrl}/api/config`, { method: "PUT" });
+  assert.equal(unsupportedMethod.status, 405);
+  assert.equal(unsupportedMethod.headers.get("allow"), "GET");
+
+  const unsupportedPost = await fetch(`${baseUrl}/not-an-api`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  assert.equal(unsupportedPost.status, 405);
+  assert.equal(unsupportedPost.headers.get("allow"), "GET, POST");
+});
+
+test("reports static asset read failures", async (t) => {
+  const errors = [];
+  const root = await mkdtemp(path.join(os.tmpdir(), "donga-web-test-"));
+  const server = createServer({
+    root: path.join(root, "missing"),
+    logError: (message) => errors.push(message),
+  });
+  try {
+    const baseUrl = await listen(server, t);
+    const response = await fetch(baseUrl);
+    assert.equal(response.status, 500);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /^Unable to serve \//);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createFeatureFlagService } from "../src/feature-flags.js";
+import { createFeatureFlagService, isValidUserId } from "../src/feature-flags.js";
 
 test("resolves environment defaults and per-user feature flag overrides", () => {
   const service = createFeatureFlagService({
@@ -53,4 +53,26 @@ test("rejects malformed feature flag environment values", () => {
     () => createFeatureFlagService({ DONGA_FLAG_CLEAR_FILES_TARGETS: "user-id:maybe" }),
     /DONGA_FLAG_CLEAR_FILES_TARGETS must be "true" or "false"/,
   );
+  assert.throws(
+    () => createFeatureFlagService({ DONGA_FLAG_CLEAR_FILES_TARGETS: ":true" }),
+    /entries must use the format user-id:true or user-id:false/,
+  );
+  assert.throws(
+    () => createFeatureFlagService({ DONGA_FLAG_CLEAR_FILES_TARGETS: "bad id:true" }),
+    /entries must use the format user-id:true or user-id:false/,
+  );
+  assert.throws(
+    () => createFeatureFlagService({
+      DONGA_FLAG_CLEAR_FILES_TARGETS: "same-user:true,same-user:false",
+    }),
+    /contains duplicate user same-user/,
+  );
+});
+
+test("validates stable user identifiers", () => {
+  assert.equal(isValidUserId("browser-id:1"), true);
+  assert.equal(isValidUserId(""), false);
+  assert.equal(isValidUserId("contains spaces"), false);
+  assert.equal(isValidUserId("x".repeat(129)), false);
+  assert.equal(isValidUserId(null), false);
 });

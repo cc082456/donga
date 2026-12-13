@@ -47,7 +47,12 @@ async function readJsonBody(request) {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
-export function createServer({ root = webRoot, env = process.env, logEvent = console.log } = {}) {
+export function createServer({
+  root = webRoot,
+  env = process.env,
+  logEvent = console.log,
+  logError = console.error,
+} = {}) {
   const featureFlags = createFeatureFlagService(env);
   return createHttpServer(async (request, response) => {
     if (request.method !== "GET") {
@@ -133,7 +138,7 @@ export function createServer({ root = webRoot, env = process.env, logEvent = con
       const body = await readFile(path.join(root, asset[0]));
       send(response, 200, asset[1], body);
     } catch (error) {
-      console.error(`Unable to serve ${pathname}: ${error.message}`);
+      logError(`Unable to serve ${pathname}: ${error.message}`);
       send(response, 500, "text/plain; charset=utf-8", "Internal server error");
     }
   });
