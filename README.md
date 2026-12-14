@@ -1,6 +1,5 @@
 # Donga
 
-`@cc082456/donga` is a read-only file classification CLI. It can classify a filename or list regular files directly inside a directory by category. It never moves, deletes, or modifies files.
 
 ## Local use
 
